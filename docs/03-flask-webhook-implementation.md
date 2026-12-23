@@ -1,64 +1,58 @@
 # 03 – Flask Webhook Implementation
 
-## 1. Building the Flask Application
+## 1. Building the Flask application
 
-I developed a Python application using Flask. Its main responsibility is to receive webhook requests from GitHub and communicate with Jira.
+I used Flask to build a small Python web application that receives GitHub webhook requests and communicates with Jira.
 
-I created two main endpoints:
+The application exposes two POST endpoints:
 
-- `/createJira` – Creates a Jira issue using manually supplied summary and description.
+- `/createJira` – Creates a Jira issue from a supplied summary and description. This was useful for testing Jira connectivity.
 - `/github-webhook` – Receives GitHub webhook events and processes push events.
 
-## 2. Creating Jira Issues Through Python
+## 2. Creating a Jira issue
 
-I created a function called `create_jira_issue()`.
+I created a reusable function named `create_jira_issue()`.
 
-This function reads the Jira configuration from environment variables and prepares a JSON payload containing:
+It reads the Jira URL, account email, API token and project key from environment variables. It then builds the Jira issue payload with the project, issue type, summary and description.
 
-- Jira project key
-- Issue type
-- Issue summary
-- Issue description
+The function sends an authenticated POST request to:
 
-It then sends a POST request to the Jira REST API using the Requests library and HTTP Basic Authentication.
+```text
+/rest/api/3/issue
+```
 
-## 3. Receiving GitHub Webhook Events
+I used the Requests library with HTTP Basic Authentication, passing my Atlassian email and API token. The request has a timeout, and connection failures are returned as a gateway error instead of leaving the request hanging.
 
-I created the `/github-webhook` endpoint to receive POST requests from GitHub.
+## 3. Receiving GitHub push events
 
-Whenever a developer pushes code to the repository, GitHub sends a JSON payload containing information about the push event.
-
-My Flask application extracts:
+The `/github-webhook` route receives POST requests from GitHub. For a push event, my application reads:
 
 - Repository name
 - Branch name
 - Pusher name
 - Commit messages
 
-## 4. Validating Webhook Requests
+It uses this information to build the Jira issue summary and description.
 
-I implemented HMAC SHA-256 signature validation.
+## 4. Verifying the webhook signature
 
-GitHub sends a signature in the `X-Hub-Signature-256` request header. My Flask application calculates the expected signature using the configured webhook secret and compares both signatures.
+I used HMAC SHA-256 to check that the request was signed with the shared webhook secret.
 
-If the signatures do not match, the application rejects the request with HTTP 401.
+GitHub sends the signature in the `X-Hub-Signature-256` header. My application calculates the expected signature from the raw request body and compares the two values using `hmac.compare_digest()`.
 
-This prevents requests without a valid signature from being processed.
+If the signature is missing or invalid, the request is rejected with HTTP 401. If the webhook secret is not configured, the application returns an error rather than accepting the request.
 
-## 5. Creating a Jira Issue Automatically
+## 5. Handling event types
 
-After validating the request, my application checks the GitHub event type.
+The application checks the `X-GitHub-Event` header.
 
-It processes push events and ignores other events, such as ping events.
+- A `push` event is processed and sent to Jira.
+- Other event types, such as `ping`, are acknowledged and ignored.
 
-For a valid push event, it creates a Jira issue summary using the repository and branch information. It also adds the pusher name and commit messages to the issue description.
+## 6. Starting the application
 
-Finally, it calls `create_jira_issue()` to send the details to Jira.
+I use `start.sh` to load local configuration, activate the virtual environment, install the listed dependencies and start the Flask application.
 
-## 6. Starting the Application
+Configuration is kept outside the Python source code. I use `.env.example` as a template and keep my real `.env` file out of Git.
 
-I created a `start.sh` script to activate the virtual environment, load the required environment variables, and start the Flask application.
-
-The application listens on port 5000.
-
-**Result:** My Flask application was ready to receive GitHub push events, validate them, and create Jira issues automatically.
+**Result:** The Flask application receives GitHub push events, verifies their signatures, extracts commit details and requests Jira to create an issue.

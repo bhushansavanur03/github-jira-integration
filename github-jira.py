@@ -1,8 +1,7 @@
-
 import os
-import json
 import hmac
 import hashlib
+
 import requests
 from requests.auth import HTTPBasicAuth
 from flask import Flask, request, jsonify
@@ -40,25 +39,31 @@ def create_jira_issue(summary, description):
         }
     }
 
-    response = requests.post(
-        url,
-        json=payload,
-        headers={
-            "Accept": "application/json",
-            "Content-Type": "application/json"
-        },
-        auth=HTTPBasicAuth(jira_email, api_token),
-        timeout=30
-    )
+    try:
+        response = requests.post(
+            url,
+            json=payload,
+            headers={
+                "Accept": "application/json",
+                "Content-Type": "application/json"
+            },
+            auth=HTTPBasicAuth(jira_email, api_token),
+            timeout=30
+        )
+    except requests.RequestException:
+        app.logger.exception("Unable to reach the Jira API")
+        return {"error": "Unable to reach Jira API"}, 502
 
     try:
-        return response.json(), response.status_code
+        result = response.json()
     except ValueError:
-        return {"error": response.text}, response.status_code
+        result = {"error": response.text or "Jira returned an empty response"}
+
+    return result, response.status_code
 
 
-@app.route('/createJira', methods=['POST'])
-def createJira():
+@app.route("/createJira", methods=["POST"])
+def create_jira():
     data = request.get_json(silent=True) or {}
 
     summary = data.get("summary", "Main order flow broken")
@@ -71,16 +76,17 @@ def createJira():
     return jsonify(result), status
 
 
-@app.route('/github-webhook', methods=['POST'])
+@app.route("/github-webhook", methods=["POST"])
 def github_webhook():
     secret = os.environ.get("GITHUB_WEBHOOK_SECRET")
 
     if not secret:
+        app.logger.error("GitHub webhook secret is not configured")
         return jsonify({"error": "Webhook secret is not configured"}), 500
 
     signature = request.headers.get("X-Hub-Signature-256", "")
     expected_signature = "sha256=" + hmac.new(
-        secret.encode(),
+        secret.encode("utf-8"),
         request.get_data(),
         hashlib.sha256
     ).hexdigest()
@@ -93,7 +99,9 @@ def github_webhook():
     if event != "push":
         return jsonify({"message": "Event ignored"}), 200
 
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid JSON payload"}), 400
 
     repository = data.get("repository", {}).get("full_name", "Unknown repository")
     branch = data.get("ref", "Unknown branch").split("/")[-1]
@@ -116,6 +124,5 @@ def github_webhook():
     return jsonify(result), status
 
 
-if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000)
-
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000)
