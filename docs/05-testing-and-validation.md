@@ -1,39 +1,29 @@
 # 05 – Testing and Validation
 
-## 1. Testing the Jira API
+## 1. Testing Jira connectivity
 
-Before connecting GitHub, I tested Jira API authentication and verified that my Python application could communicate with my Jira project.
+Before connecting GitHub, I tested Jira API authentication and confirmed that my application could access the Jira project. I also used the `/createJira` endpoint to test issue creation directly.
 
-I also tested the `/createJira` endpoint to confirm that the application could create a Jira issue.
+## 2. Testing webhook connectivity
 
-## 2. Testing GitHub Webhook Connectivity
+I configured the GitHub webhook to send JSON payloads to the EC2 Flask endpoint. I tested the webhook connection and corrected the configuration until the signed ping request was accepted. Ping events are acknowledged but are not converted into Jira issues.
 
-I configured the GitHub webhook and tested the connection with my Flask application.
+## 3. Testing with a GitHub push
 
-I verified that GitHub could reach the EC2 instance and that the application could validate the webhook signature.
+I made a test commit and pushed it to the `main` branch. GitHub sent a push-event payload to the Flask application.
 
-## 3. Testing with a GitHub Push
+## 4. Verifying Jira issue creation
 
-After configuring the integration, I created a test commit in my GitHub repository and pushed it to the `main` branch.
+The Flask application validated the webhook signature, extracted the repository, branch, pusher and commit-message details, and called the Jira REST API.
 
-GitHub automatically triggered the webhook and sent the push-event payload to my Flask application.
+I checked the Jira DevOps project and confirmed that the issue was created.
 
-## 4. Verifying Jira Issue Creation
+**Verified Jira issue:** `KAN-5`
 
-My Flask application processed the incoming event and extracted the repository, branch, pusher, and commit-message details.
+## 5. Final result
 
-It then called the Jira REST API to create a new issue.
+The GitHub-to-Jira flow was successfully tested: a push to GitHub triggered the webhook, the Flask application processed the event, and Jira created an issue automatically.
 
-I checked my Jira DevOps project and confirmed that the issue was created successfully.
+## 6. Implementation evidence
 
-**Created Jira Issue:** `KAN-5`
-
-## 5. Final Result
-
-The complete GitHub-to-Jira automation was successfully implemented and tested.
-
-Whenever a valid push event is received from GitHub, my Flask application processes the event and creates a corresponding Jira issue automatically.
-
-## 6. Implementation Evidence
-
-The `screenshots/` folder contains the successful GitHub push webhook delivery screenshot used as proof of the integration.
+The `screenshots/` folder contains the successful GitHub push delivery screenshot used as proof of the integration.
