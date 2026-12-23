@@ -1,10 +1,29 @@
 # GitHub to Jira Integration Using Python and AWS
 
+[![Python](https://img.shields.io/badge/Python-3.x-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-web%20framework-black?logo=flask)](https://flask.palletsprojects.com/)
+[![AWS EC2](https://img.shields.io/badge/AWS-EC2-orange?logo=amazonaws&logoColor=white)](https://aws.amazon.com/ec2/)
+[![GitHub Webhooks](https://img.shields.io/badge/GitHub-Webhooks-181717?logo=github)](https://docs.github.com/en/webhooks)
+[![Jira](https://img.shields.io/badge/Jira-REST%20API-0052CC?logo=jira&logoColor=white)](https://developer.atlassian.com/cloud/jira/platform/rest/v3/)
+
 ## About this project
 
 I built this project to automatically create a Jira task whenever I push code to GitHub.
 
 Instead of manually creating a task after every push, I configured a GitHub webhook to send the push event to a Python Flask application running on an AWS EC2 Ubuntu instance. The application validates the request, reads the commit details, and creates a Jira issue through the Jira REST API.
+
+## Contents
+
+- [How the project works](#how-the-project-works)
+- [Tools and technologies](#tools-and-technologies)
+- [What I implemented](#what-i-implemented)
+- [Run the project](#run-the-project)
+- [Jira issue details](#jira-issue-details)
+- [Repository structure](#repository-structure)
+- [Security notes](#security-notes)
+- [What I learned](#what-i-learned)
+- [Implementation proof](#implementation-proof)
+- [Implementation documentation](#implementation-documentation)
 
 ## How the project works
 
@@ -145,3 +164,13 @@ This project gave me hands-on practice with GitHub webhooks, Python Flask, REST 
 ## Implementation proof
 
 The `screenshots/` folder contains the successful GitHub push delivery used to demonstrate the integration. Jira issue **KAN-5** was the result I verified in the Jira project.
+
+## Implementation documentation
+
+For the detailed setup and implementation process, see:
+
+1. [AWS EC2 setup](docs/01-aws-ec2-setup.md)
+2. [Jira configuration](docs/02-jira-configuration.md)
+3. [Flask webhook implementation](docs/03-flask-webhook-implementation.md)
+4. [GitHub webhook configuration](docs/04-github-webhook-configuration.md)
+5. [Testing and validation](docs/05-testing-and-validation.md)
